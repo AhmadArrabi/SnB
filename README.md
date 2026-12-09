@@ -2,6 +2,8 @@
 
 Official implementation of **“Split and Bridge: Multimodal Generation via Diffusion Bridging”** (NeurIPS 2026).
 
+![poster](assets/poster.jpg)
+
 
 ## Setup
 
