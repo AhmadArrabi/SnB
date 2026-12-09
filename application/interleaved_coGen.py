@@ -23,7 +23,7 @@ def parse_args():
                         help="Timestep ratio to branch the trajectory (e.g., 0.15). Use -1.0 for completely independent baseline (no shared noise).")
     parser.add_argument("--batch_size", type=int, default=4,
                         help="Batch size per GPU")
-    parser.add_argument("--output_dir", type=str, default="./results",
+    parser.add_argument("--output_dir", type=str, default="./results/interleaved_cogen",
                         help="Root directory for saving images")
     return parser.parse_args()
 
