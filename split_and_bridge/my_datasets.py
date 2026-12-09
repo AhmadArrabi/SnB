@@ -1,12 +1,13 @@
+import os
+import random
+
+import torch
 from torch.utils.data import Dataset
+from torchvision import transforms
+
 import os.path as path
 import pandas as pd
 from PIL import Image
-import os
-from torchvision import transforms
-import torchvision.datasets
-import torch
-import random
 
 def transformation(size, mask=False):
   if isinstance(size, int):
@@ -32,122 +33,9 @@ def do_Jitter(image, jitter_params):
     jitter = transforms.ColorJitter(**jitter_params)
     return jitter(image)
   
-#####################################################################################################################################################
-
-class multi_MNIST(Dataset):
-  def __init__(self,
-               root='/work1/wshah/aarrabi/data',
-               size=[32,32],
-               mode='train',
-               return_label=False,
-               channel_first=False,
-               modality=4,
-               preprocess=None,
-               num_negative_samples=4):
-    super().__init__()
-
-    self.channel_first = channel_first 
-    if mode=='train':
-      train_flag = True
-    else:
-      train_flag=False
-    self.return_label = return_label
-    self.MNIST = torchvision.datasets.MNIST(train=train_flag, root=root)
-    self.channel_first = channel_first
-    
-    self.data_dir = path.join(root, 'PolyMNIST', 'MMNIST', mode)
-    self.image_list = os.listdir(f'{self.data_dir}/m{modality}')
-    if preprocess != None:
-      self.image_transformation = preprocess
-    self.return_label = return_label
-    self.modality = modality
-    
-    labeled_samples = {}
-    for label in range(10):
-      labeled_samples[label] = [x for x in self.image_list if f".{label}." in x]
-    self.labeled_samples = labeled_samples
-
-    self.num_negative_samples = num_negative_samples
-    self.labels_list = list(range(10))
-    
-  def __len__(self):
-    return len(self.MNIST)
-  
-  def __getitem__(self, index):
-    images = []
-    image, label = self.MNIST.__getitem__(index)
-    image = image.convert('RGB')
-    image = self.image_transformation(image)
-    if not(self.channel_first):
-      image = image.permute(1,2,0)
-    images.append(image)
-
-    sample = self.labeled_samples[label][np.random.randint(len(self.labeled_samples[label]))] #ay sample mn nafs el label
-    images.append(self.image_transformation(Image.open(f'{self.data_dir}/m{self.modality}/{sample}', 'r').convert('RGB')))
-    if not(self.channel_first):
-      images[-1] = images[-1].permute(1,2,0)
-
-    # negative samples
-    negative_samples = []
-    for sample_idx in range(self.num_negative_samples):
-      negative_label = random.sample(self.labels_list, 1)[0]
-      while negative_label == label:
-        negative_label = random.sample(self.labels_list, 1)[0]
-      sample = self.labeled_samples[negative_label][np.random.randint(len(self.labeled_samples[negative_label]))] #ay sample msh mn nafs el label
-      if not(self.channel_first):
-        negative_samples.append(self.image_transformation(Image.open(f'{self.data_dir}/m{self.modality}/{sample}', 'r').convert('RGB')).permute(1,2,0))
-      else:
-        negative_samples.append(self.image_transformation(Image.open(f'{self.data_dir}/m{self.modality}/{sample}', 'r').convert('RGB')))
-
-    if not(self.channel_first):
-      return torch.cat(images, axis=-1), torch.cat(negative_samples, axis=-1), label
-    else:
-      return torch.cat(images, axis=0), torch.cat(negative_samples, axis=0), label
-    
-#####################################################################################################################################################
-
-class MNIST(Dataset):
-  def __init__(self,
-               root='/work1/wshah/aarrabi/data',
-               size=[32,32],
-               mode='train',
-               return_label = False,
-               channel_first=False):
-    super().__init__()
-
-    self.channel_first = channel_first 
-    
-    if mode=='train':
-      train_flag = True
-    else:
-      train_flag=False
-
-    self.return_label = return_label
-
-    self.MNIST = torchvision.datasets.MNIST(train=train_flag, root=root)
-    self.transformation = transforms.Compose([transforms.Resize(size=size), transforms.ToTensor(), transforms.Normalize([0.5], [0.5])])
-
-  def __len__(self):
-    return len(self.MNIST)
-  
-  def __getitem__(self, index):
-    image, label = self.MNIST.__getitem__(index)
-    image = image.convert('RGB')
-    image = self.transformation(image)
-
-    if not(self.channel_first):
-      image = image.permute(1,2,0)
-    
-    if self.return_label:
-      return image, label
-    else:
-      return image
-  
- #####################################################################################################################################################
-
 class PolyMNIST(Dataset):
   def __init__(self,
-               root='/work1/wshah/aarrabi/data',
+               root='/netfiles/vaillab/aarrabi',
                mode='train',
                augmentation=False,
                modality=0,
@@ -159,7 +47,7 @@ class PolyMNIST(Dataset):
     super().__init__()
 
     self.channel_first = channel_first
-    self.data_dir = path.join(root, 'PolyMNIST', 'MMNIST', mode)
+    self.data_dir = path.join(root, 'MMNIST', mode)
     
     if isinstance(modality, list):
       self.image_list = os.listdir(f'{self.data_dir}/m{modality[0]}')

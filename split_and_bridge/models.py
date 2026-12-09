@@ -361,3 +361,30 @@ if __name__ == "__main__":
     x = torch.randn(2, 3, 256, 256)
     out = model(x)
     print(out.shape)
+
+# MultiVae Official Classifiers
+class Flatten(torch.nn.Module):
+    def forward(self, x):
+        return x.view(x.size(0), -1)
+
+class ClfImg(nn.Module):
+    """MNIST image-to-digit classifier from MultiVae."""
+    def __init__(self):
+        super().__init__()
+        self.encoder = nn.Sequential(  
+            nn.Conv2d(3, 10, kernel_size=4, stride=2, padding=1),  
+            nn.Dropout2d(0.5),
+            nn.ReLU(),
+            nn.Conv2d(10, 20, kernel_size=4, stride=2, padding=1),  
+            nn.Dropout2d(0.5),
+            nn.ReLU(),
+            Flatten(),  
+            nn.Linear(980, 128),  
+            nn.Dropout(0.5),
+            nn.ReLU(),
+            nn.Linear(128, 10),  
+        )
+
+    def forward(self, x):
+        h = self.encoder(x)
+        return h
